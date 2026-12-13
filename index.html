@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>소음측정기</title>
+<style>
+:root{--bg:#07090c;--ink:#f2f4f7;--mute:#8a94a3;--blue:#2f8cff;--red:#ff4040;--line:#2a313b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Noto Sans KR",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 14px 24px;-webkit-user-select:none;user-select:none}
+.app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:14px}
+svg{width:100%;height:auto;display:block}
+.big{text-align:center;margin-top:-18px}
+.big b{font-size:68px;font-weight:600;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.big span{font-size:24px;margin-left:4px}
+.lbl{text-align:center;color:var(--mute);font-size:17px;min-height:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.stats div{color:var(--mute);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:150px;border:1px solid var(--line);border-radius:8px;background:#0b0e12}
+.bar{display:flex;justify-content:space-between;gap:8px}
+button{flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:#121820;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+button:active{background:#1d2632}
+button:focus-visible{outline:2px solid var(--blue)}
+#start{background:var(--blue);border-color:var(--blue);font-size:18px;font-weight:600}
+.ref{list-style:none;padding:0;font-size:14px;color:var(--mute);display:grid;gap:3px}
+.ref li.on{color:var(--red);font-weight:600}
+.cal{display:none;align-items:center;gap:8px;background:#121820;border:1px solid var(--line);border-radius:12px;padding:10px}
+.cal.show{display:flex}
+.cal p{flex:2;font-size:14px;color:var(--mute)}
+.cal p b{color:var(--ink);font-size:18px}
+.cal button{flex:1;min-height:44px}
+.msg{color:#ffb35c;font-size:14px;text-align:center}
+.note{color:var(--mute);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <svg id="g" viewBox="0 0 300 190"></svg>
+  <div class="big"><b id="db">--</b><span>dB</span></div>
+  <div class="lbl" id="desc">시작을 눌러 측정하세요</div>
+  <div class="stats">
+    <div>최소<b id="mn">--</b></div>
+    <div>평균<b id="av">--</b></div>
+    <div>최대<b id="mx">--</b></div>
+  </div>
+  <canvas id="c"></canvas>
+  <div class="msg" id="msg"></div>
+  <button id="start">▶ 측정 시작</button>
+  <div class="bar">
+    <button id="reset">↺ 초기화</button>
+    <button id="calb">± 보정</button>
+  </div>
+  <div class="cal" id="cal">
+    <p>보정값 <b id="off">0</b> dB<br>기준 소음계와 맞춰 조정</p>
+    <button id="minus">－</button><button id="plus">＋</button>
+  </div>
+  <ul class="ref" id="ref"></ul>
+  <p class="note">휴대폰 마이크 기준 추정값입니다. 정확한 측정은 보정 후 사용하세요.</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const REF=[[120,'고통을 주는 소음, 천둥'],[110,'락 콘서트, 자동차 경적'],[100,'헤어드라이기, 오토바이'],[90,'화물 트럭, 전동공구'],[80,'혼잡한 거리, 알람시계'],[70,'혼잡한 차도, 청소기'],[60,'1m 앞 보통 대화'],[50,'조용한 사무실'],[40,'조용한 도서관'],[30,'속삭임, 조용한 방'],[20,'나뭇잎 스치는 소리'],[10,'숨소리, 매우 조용함']];
+$('ref').innerHTML=REF.map(r=>`<li data-v="${r[0]}">${r[0]}dB: ${r[1]}</li>`).join('');
+
+// 게이지 그리기 (0~120dB, 210도 범위)
+const g=$('g'),CX=150,CY=160,R=130,A0=-195,A1=15;
+const ang=v=>(A0+(A1-A0)*Math.min(Math.max(v,0),120)/120)*Math.PI/180;
+let s='';
+for(let v=0;v<=120;v+=2){const a=ang(v),L=v%10?8:16,c=v>=85?'#ff4040':'#2f8cff';
+ s+=`<line x1="${CX+R*Math.cos(a)}" y1="${CY+R*Math.sin(a)}" x2="${CX+(R-L)*Math.cos(a)}" y2="${CY+(R-L)*Math.sin(a)}" stroke="${c}" stroke-width="${v%10?1.2:2.4}"/>`;
+ if(v%20==0){s+=`<text x="${CX+(R-32)*Math.cos(a)}" y="${CY+(R-32)*Math.sin(a)+5}" fill="${c}" font-size="14" font-weight="600" text-anchor="middle">${v}</text>`}}
+s+=`<line id="nd" x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY-R+20}" stroke="#ff4040" stroke-width="5" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="9" fill="#ff4040"/><circle cx="${CX}" cy="${CY}" r="3.5" fill="#07090c"/>`;
+g.innerHTML=s;
+const nd=$('nd');
+const setNeedle=v=>{const deg=(A0+(A1-A0)*Math.min(Math.max(v,0),120)/120)+90;nd.setAttribute('transform',`rotate(${deg} ${CX} ${CY})`)};
+setNeedle(0);
+
+// 상태
+let off=0,ctx,an,buf,run=false,paused=false,hist=[],mn=Infinity,mx=-Infinity,sum=0,n=0,sm=0,lock=null,stream;
+try{off=+localStorage.getItem('dbOff')||0}catch(e){}
+$('off').textContent=off>0?'+'+off:off;
+const BASE=100; // dBFS → 추정 SPL 기본 오프셋
+
+const cv=$('c'),cx=cv.getContext('2d');
+function chart(){
+ const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,d=devicePixelRatio;
+ cx.clearRect(0,0,w,h);cx.strokeStyle='#2a313b';cx.fillStyle='#8a94a3';cx.font=`${11*d}px system-ui`;cx.lineWidth=1;
+ for(let v=0;v<=120;v+=30){const y=h-v/120*h;cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke();if(v)cx.fillText(v,4*d,y+12*d)}
+ if(hist.length<2)return;
+ cx.strokeStyle='#ff4040';cx.lineWidth=1.6*d;cx.beginPath();
+ const N=300;hist.forEach((v,i)=>{const x=(i+N-hist.length)/(N-1)*w,y=h-Math.min(v,120)/120*h;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+}
+
+async function start(){
+ $('msg').textContent='';
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ }catch(e){$('msg').textContent='마이크를 쓸 수 없습니다. 브라우저에서 마이크 권한을 허용해 주세요. (Claude 앱 미리보기 안에서는 막혀 있어요)';return}
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+ const src=ctx.createMediaStreamSource(stream);
+ an=ctx.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);src.connect(an);
+ run=true;paused=false;$('start').textContent='❚❚ 일시정지';
+ try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
+ let last=0;
+ const loop=t=>{if(!run)return;requestAnimationFrame(loop);if(paused)return;
+  an.getFloatTimeDomainData(buf);let q=0;for(const x of buf)q+=x*x;
+  const rms=Math.sqrt(q/buf.length),v=Math.max(0,20*Math.log10(rms+1e-10)+BASE+off);
+  sm=sm?sm*0.8+v*0.2:v;setNeedle(sm);
+  if(t-last>100){last=t;show(sm)}};
+ requestAnimationFrame(loop);
+}
+function show(v){
+ $('db').textContent=v.toFixed(1);
+ mn=Math.min(mn,v);mx=Math.max(mx,v);sum+=v;n++;
+ $('mn').textContent=mn.toFixed(1);$('mx').textContent=mx.toFixed(1);$('av').textContent=(sum/n).toFixed(1);
+ const r=REF.find(x=>v>=x[0]-5)||REF[REF.length-1];
+ $('desc').textContent=`${r[0]}dB: ${r[1]}`;
+ document.querySelectorAll('#ref li').forEach(li=>li.classList.toggle('on',+li.dataset.v===r[0]));
+ hist.push(v);if(hist.length>300)hist.shift();chart();
+}
+$('start').onclick=()=>{
+ if(!run)return start();
+ paused=!paused;$('start').textContent=paused?'▶ 계속':'❚❚ 일시정지';
+};
+$('reset').onclick=()=>{hist=[];mn=Infinity;mx=-Infinity;sum=0;n=0;['mn','mx','av'].forEach(i=>$(i).textContent='--');chart()};
+$('calb').onclick=()=>$('cal').classList.toggle('show');
+const adj=d=>{off+=d;$('off').textContent=off>0?'+'+off:off;try{localStorage.setItem('dbOff',off)}catch(e){}};
+$('plus').onclick=()=>adj(1);$('minus').onclick=()=>adj(-1);
+document.addEventListener('visibilitychange',async()=>{if(run&&document.visibilityState==='visible'){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}});
+new ResizeObserver(chart).observe(cv);
+}
+</script>
+</body>
+</html>
