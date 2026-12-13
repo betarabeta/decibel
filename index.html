@@ -128,8 +128,8 @@ $('reset').onclick=()=>{
  hist=[];mn=Infinity;mx=-Infinity;sum=0;n=0;sm=0;
  ['mn','mx','av','db'].forEach(i=>$(i).textContent='--');
  setNeedle(0);document.querySelectorAll('#ref li').forEach(li=>li.classList.remove('on'));
- if(run){paused=false;$('start').textContent='❚❚ 일시정지';$('desc').textContent='측정 중…'}
- else $('desc').textContent='시작을 눌러 측정하세요';
+ if(run){paused=true;$('start').textContent='▶ 측정 시작'}
+ $('desc').textContent='시작을 눌러 측정하세요';
  chart();
 };
 $('calb').onclick=()=>$('cal').classList.toggle('show');
