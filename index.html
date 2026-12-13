@@ -21,7 +21,19 @@ svg{width:100%;height:100%;display:block}
 canvas{width:100%;height:100%;min-height:60px;border:1px solid var(--line);border-radius:8px;background:#0b0e12;display:block}
 .msg{color:#ffb35c;font-size:13px;text-align:center}
 .msg:empty{display:none}
-.bar{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
+.bar{display:grid;grid-template-columns:1fr 1.5fr 1fr auto;gap:8px;align-items:center}
+#info{width:clamp(42px,6.5vh,54px);height:clamp(42px,6.5vh,54px);border-radius:50%;padding:0;display:grid;place-items:center;color:var(--mute)}
+#info svg{width:60%;height:60%}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.modal.show{display:flex}
+.sheet{width:100%;max-width:420px;max-height:90dvh;overflow:auto;background:#121820;border:1px solid var(--line);border-radius:18px;padding:18px 18px 14px}
+.sheet h2{font-size:18px;margin-bottom:12px}
+.ref{list-style:none;padding:0;display:grid;gap:2px;font-size:clamp(14px,2.1vh,16px);color:var(--mute)}
+.ref li{padding:6px 8px;border-radius:8px}
+.ref li b{display:inline-block;width:4.2em;color:var(--ink);font-weight:600}
+.ref li.on{background:#ff40401f;color:var(--red);font-weight:600}
+.ref li.on b{color:var(--red)}
+.sheet button{width:100%;margin-top:12px;height:48px}
 button{height:clamp(46px,7.5vh,64px);border:1px solid var(--line);border-radius:14px;background:#121820;color:var(--ink);font:inherit;font-size:clamp(14px,min(4vw,2.2vh),18px);cursor:pointer;white-space:nowrap}
 button:active{background:#1d2632}
 button:focus-visible{outline:2px solid var(--blue)}
@@ -50,6 +62,14 @@ button:focus-visible{outline:2px solid var(--blue)}
     <button id="reset">↺ 초기화</button>
     <button id="start">▶ 측정 시작</button>
     <button id="calb">± 보정</button>
+    <button id="info" aria-label="소음 기준표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><circle cx="12" cy="7.3" r=".6" fill="currentColor"/></svg></button>
+  </div>
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <h2>소음 기준표</h2>
+      <ul class="ref" id="ref"></ul>
+      <button id="close">닫기</button>
+    </div>
   </div>
   <div class="cal" id="cal">
     <p>보정값 <b id="off">0</b> dB<br>기준 소음계와 맞춰 조정</p>
@@ -61,6 +81,7 @@ button:focus-visible{outline:2px solid var(--blue)}
 const $=id=>document.getElementById(id);
 const REF=[[120,'고통을 주는 소음, 천둥'],[110,'락 콘서트, 자동차 경적'],[100,'헤어드라이기, 오토바이'],[90,'화물 트럭, 전동공구'],[80,'혼잡한 거리, 알람시계'],[70,'혼잡한 차도, 청소기'],[60,'1m 앞 보통 대화'],[50,'조용한 사무실'],[40,'조용한 도서관'],[30,'속삭임, 조용한 방'],[20,'나뭇잎 스치는 소리'],[10,'숨소리, 매우 조용함']];
 
+$('ref').innerHTML=REF.map(r=>`<li data-v="${r[0]}"><b>${r[0]}dB</b>${r[1]}</li>`).join('');
 // 게이지 그리기 (0~120dB, 210도 범위)
 const g=$('g'),CX=150,CY=160,R=130,A0=-195,A1=15;
 const ang=v=>(A0+(A1-A0)*Math.min(Math.max(v,0),120)/120)*Math.PI/180;
@@ -134,6 +155,9 @@ const adj=d=>{off+=d;$('off').textContent=off>0?'+'+off:off;try{localStorage.set
 $('plus').onclick=()=>adj(1);$('minus').onclick=()=>adj(-1);
 document.addEventListener('visibilitychange',async()=>{if(run&&document.visibilityState==='visible'){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}});
 new ResizeObserver(chart).observe(cv);
+$('info').onclick=()=>$('modal').classList.add('show');
+$('close').onclick=()=>$('modal').classList.remove('show');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('show')};
 }
 </script>
 </body>
