@@ -6,32 +6,32 @@
 <title>소음측정기</title>
 <style>
 :root{--bg:#07090c;--ink:#f2f4f7;--mute:#8a94a3;--blue:#2f8cff;--red:#ff4040;--line:#2a313b}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Noto Sans KR",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 14px 24px;-webkit-user-select:none;user-select:none}
-.app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:14px}
-svg{width:100%;height:auto;display:block}
-.big{text-align:center;margin-top:-18px}
-.big b{font-size:68px;font-weight:600;letter-spacing:-2px;font-variant-numeric:tabular-nums}
-.big span{font-size:24px;margin-left:4px}
-.lbl{text-align:center;color:var(--mute);font-size:17px;min-height:24px}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,-apple-system,"Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none}
+.app{height:100vh;height:100dvh;max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));display:grid;grid-template-rows:minmax(0,1.25fr) auto auto auto minmax(0,1fr) auto auto;gap:clamp(4px,1.4vh,14px);position:relative}
+svg{width:100%;height:100%;display:block}
+.big{text-align:center;line-height:1}
+.big b{font-size:clamp(40px,min(16vw,9vh),96px);font-weight:600;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.big span{font-size:clamp(16px,min(5vw,3vh),30px);margin-left:4px}
+.lbl{text-align:center;color:var(--mute);font-size:clamp(13px,min(4.2vw,2.3vh),19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-.stats div{color:var(--mute);font-size:14px}
-.stats b{display:block;color:var(--ink);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
-canvas{width:100%;height:150px;border:1px solid var(--line);border-radius:8px;background:#0b0e12}
-.bar{display:flex;justify-content:space-between;gap:8px}
-button{flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:#121820;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.stats div{color:var(--mute);font-size:clamp(12px,min(3.6vw,1.9vh),16px)}
+.stats b{display:block;color:var(--ink);font-size:clamp(18px,min(6.5vw,3.4vh),32px);font-weight:500;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:100%;min-height:60px;border:1px solid var(--line);border-radius:8px;background:#0b0e12;display:block}
+.msg{color:#ffb35c;font-size:13px;text-align:center}
+.msg:empty{display:none}
+.bar{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
+button{height:clamp(46px,7.5vh,64px);border:1px solid var(--line);border-radius:14px;background:#121820;color:var(--ink);font:inherit;font-size:clamp(14px,min(4vw,2.2vh),18px);cursor:pointer;white-space:nowrap}
 button:active{background:#1d2632}
 button:focus-visible{outline:2px solid var(--blue)}
-#start{background:var(--blue);border-color:var(--blue);font-size:18px;font-weight:600}
-.ref{list-style:none;padding:0;font-size:14px;color:var(--mute);display:grid;gap:3px}
-.ref li.on{color:var(--red);font-weight:600}
-.cal{display:none;align-items:center;gap:8px;background:#121820;border:1px solid var(--line);border-radius:12px;padding:10px}
+#start{background:var(--blue);border-color:var(--blue);font-weight:700;font-size:clamp(15px,min(4.6vw,2.5vh),20px)}
+#calb.on{border-color:var(--blue);color:var(--blue)}
+.cal{display:none;position:absolute;left:14px;right:14px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(46px,7.5vh,64px) + 10px);align-items:center;gap:8px;background:#121820;border:1px solid var(--blue);border-radius:14px;padding:10px;box-shadow:0 -8px 24px #000a}
 .cal.show{display:flex}
-.cal p{flex:2;font-size:14px;color:var(--mute)}
+.cal p{flex:2;font-size:13px;color:var(--mute)}
 .cal p b{color:var(--ink);font-size:18px}
-.cal button{flex:1;min-height:44px}
-.msg{color:#ffb35c;font-size:14px;text-align:center}
-.note{color:var(--mute);font-size:12px;text-align:center}
+.cal button{flex:1;height:46px;font-size:22px}
 </style>
 </head>
 <body>
@@ -46,23 +46,20 @@ button:focus-visible{outline:2px solid var(--blue)}
   </div>
   <canvas id="c"></canvas>
   <div class="msg" id="msg"></div>
-  <button id="start">▶ 측정 시작</button>
   <div class="bar">
     <button id="reset">↺ 초기화</button>
+    <button id="start">▶ 측정 시작</button>
     <button id="calb">± 보정</button>
   </div>
   <div class="cal" id="cal">
     <p>보정값 <b id="off">0</b> dB<br>기준 소음계와 맞춰 조정</p>
     <button id="minus">－</button><button id="plus">＋</button>
   </div>
-  <ul class="ref" id="ref"></ul>
-  <p class="note">휴대폰 마이크 기준 추정값입니다. 정확한 측정은 보정 후 사용하세요.</p>
 </div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const REF=[[120,'고통을 주는 소음, 천둥'],[110,'락 콘서트, 자동차 경적'],[100,'헤어드라이기, 오토바이'],[90,'화물 트럭, 전동공구'],[80,'혼잡한 거리, 알람시계'],[70,'혼잡한 차도, 청소기'],[60,'1m 앞 보통 대화'],[50,'조용한 사무실'],[40,'조용한 도서관'],[30,'속삭임, 조용한 방'],[20,'나뭇잎 스치는 소리'],[10,'숨소리, 매우 조용함']];
-$('ref').innerHTML=REF.map(r=>`<li data-v="${r[0]}">${r[0]}dB: ${r[1]}</li>`).join('');
 
 // 게이지 그리기 (0~120dB, 210도 범위)
 const g=$('g'),CX=150,CY=160,R=130,A0=-195,A1=15;
@@ -101,7 +98,7 @@ async function start(){
  ctx=new (window.AudioContext||window.webkitAudioContext)();
  const src=ctx.createMediaStreamSource(stream);
  an=ctx.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);src.connect(an);
- run=true;paused=false;$('start').textContent='❚❚ 일시정지';
+ run=true;paused=false;$('start').textContent='❚❚ 정지';
  try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
  let last=0;
  const loop=t=>{if(!run)return;requestAnimationFrame(loop);if(paused)return;
@@ -122,7 +119,7 @@ function show(v){
 }
 $('start').onclick=()=>{
  if(!run)return start();
- paused=!paused;$('start').textContent=paused?'▶ 계속':'❚❚ 일시정지';
+ paused=!paused;$('start').textContent=paused?'▶ 계속':'❚❚ 정지';
 };
 $('reset').onclick=()=>{
  hist=[];mn=Infinity;mx=-Infinity;sum=0;n=0;sm=0;
@@ -132,7 +129,7 @@ $('reset').onclick=()=>{
  $('desc').textContent='시작을 눌러 측정하세요';
  chart();
 };
-$('calb').onclick=()=>$('cal').classList.toggle('show');
+$('calb').onclick=()=>$('calb').classList.toggle('on',$('cal').classList.toggle('show'));
 const adj=d=>{off+=d;$('off').textContent=off>0?'+'+off:off;try{localStorage.setItem('dbOff',off)}catch(e){}};
 $('plus').onclick=()=>adj(1);$('minus').onclick=()=>adj(-1);
 document.addEventListener('visibilitychange',async()=>{if(run&&document.visibilityState==='visible'){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}});
